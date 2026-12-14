@@ -1,0 +1,56 @@
+{
+  "name": "AL Rafi — WhatsApp AI Lead & Support Agent (v2.1.0)",
+  "author": "Imam Hasan Al Rafi (AL Rafi)",
+  "contact": "https://wa.me/8801637715707",
+  "nodes": [
+    {
+      "id": "webhook-inbound",
+      "name": "WhatsApp Inbound Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-ai-agent"
+      }
+    },
+    {
+      "id": "ai-classifier",
+      "name": "AI Intent & Reply Engine",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "parameters": {
+        "promptType": "define",
+        "text": "Classify user inquiry (Pricing, Support, Booking) and draft a concise, helpful response."
+      }
+    },
+    {
+      "id": "sheets-logger",
+      "name": "Log Lead to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "parameters": {
+        "operation": "append",
+        "sheetName": "Inbound Leads"
+      }
+    },
+    {
+      "id": "whatsapp-reply",
+      "name": "Send WhatsApp Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v20.0/{{$env.WHATSAPP_PHONE_ID}}/messages"
+      }
+    }
+  ],
+  "connections": {
+    "WhatsApp Inbound Webhook": {
+      "main": [[{ "node": "AI Intent & Reply Engine", "type": "main", "index": 0 }]]
+    },
+    "AI Intent & Reply Engine": {
+      "main": [
+        [
+          { "node": "Log Lead to Google Sheets", "type": "main", "index": 0 },
+          { "node": "Send WhatsApp Reply", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  }
+}
